@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>פיצריית המספרים של תמר</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Assistant', sans-serif;
+            background-color: #fef3c7;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+        .pizza-container {
+            position: relative;
+            width: 320px;
+            height: 320px;
+        }
+        @media (min-width: 768px) {
+            .pizza-container {
+                width: 450px;
+                height: 450px;
+            }
+        }
+        .pizza-base {
+            background: #f59e0b;
+            border: 10px solid #b45309;
+            border-radius: 50%;
+            width: 100%;
+            height: 100%;
+            position: relative;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.3);
+        }
+        .sauce {
+            background: #ef4444;
+            border-radius: 50%;
+            position: absolute;
+            top: 5%; left: 5%; right: 5%; bottom: 5%;
+        }
+        .cheese {
+            background: #fbbf24;
+            border-radius: 50%;
+            position: absolute;
+            top: 10%; left: 10%; right: 10%; bottom: 10%;
+            box-shadow: inset 0 0 30px rgba(180, 83, 9, 0.4);
+            overflow: hidden;
+        }
+        .olive {
+            width: 16px;
+            height: 16px;
+            background: #1a1a1a;
+            border-radius: 50%;
+            position: absolute;
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform: translate(-50%, -50%) scale(0) translateY(-100px);
+            box-shadow: 1px 2px 3px rgba(0,0,0,0.7);
+            z-index: 10;
+            opacity: 0;
+        }
+        .olive.visible {
+            transform: translate(-50%, -50%) scale(1) translateY(0);
+            opacity: 1;
+        }
+        .olive.removing {
+            transform: translate(-50%, -50%) scale(0) rotate(180deg);
+            opacity: 0;
+        }
+        .customer-bubble {
+            position: relative;
+            background: white;
+            border-radius: 25px;
+            padding: 20px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+            border: 3px solid #fed7aa;
+        }
+        .customer-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -15px;
+            right: 30px;
+            border-width: 15px 15px 0 0;
+            border-style: solid;
+            border-color: white transparent transparent transparent;
+        }
+        .answer-btn {
+            transition: all 0.2s;
+            box-shadow: 0 6px 0 #b45309;
+        }
+        .answer-btn:hover {
+            background-color: #fff7ed;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 0 #b45309;
+        }
+        .answer-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #b45309;
+        }
+        .floating {
+            animation: floating 3s ease-in-out infinite;
+        }
+        @keyframes floating {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+        .chef-icon {
+            font-size: 8rem;
+        }
+        @keyframes shake {
+            0%, 100% { transform: rotate(0deg); }
+            20% { transform: rotate(-3deg); }
+            40% { transform: rotate(3deg); }
+            60% { transform: rotate(-3deg); }
+            80% { transform: rotate(3deg); }
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center min-h-screen p-4">
+
+    <!-- Header -->
+    <div class="fixed top-0 w-full bg-white/95 backdrop-blur p-4 flex justify-between items-center shadow-md z-50">
+        <div class="text-2xl md:text-3xl font-black text-orange-600">🍕 פיצריית המספרים של תמר</div>
+        <div class="bg-orange-100 px-6 py-2 rounded-full font-bold text-orange-800 border-2 border-orange-200">
+            פיצות שתמר הכין: <span id="score">0</span>
+        </div>
+    </div>
+
+    <!-- Main Game Area -->
+    <div class="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-3 gap-12 mt-20 items-center px-4">
+        
+        <!-- Customer Section -->
+        <div class="flex flex-col items-center gap-6 order-2 lg:order-1">
+            <div class="customer-bubble text-2xl font-bold w-full text-center" id="order-text">
+                היי תמר! אני רעב!
+            </div>
+            <div id="customer-img" class="text-9xl floating">👾</div>
+            <div class="text-md font-bold text-orange-400 uppercase tracking-widest bg-orange-50 px-4 py-1 rounded-lg">הלקוח ממתין להזמנה</div>
+        </div>
+
+        <!-- Pizza Section -->
+        <div class="flex flex-col items-center order-1 lg:order-2">
+            <div class="pizza-container">
+                <div class="pizza-base" id="pizza">
+                    <div class="sauce"></div>
+                    <div class="cheese" id="topping-area">
+                        <!-- Olives will be handled dynamically -->
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-16 flex gap-8 w-full justify-center" id="answers">
+                <!-- Answer buttons -->
+            </div>
+        </div>
+
+        <!-- Chef Section -->
+        <div class="flex flex-col items-center gap-6 order-3">
+            <div id="feedback-area" class="bg-white p-6 rounded-2xl shadow-xl text-center hidden mb-4 border-4 border-orange-100 min-w-[250px]">
+                <p id="feedback-msg" class="font-black text-2xl"></p>
+            </div>
+            <div class="chef-icon">👨‍🍳</div>
+            <div class="font-black text-3xl text-orange-950">תמר השף</div>
+        </div>
+    </div>
+
+    <!-- Victory Modal -->
+    <div id="modal" class="fixed inset-0 bg-black/80 flex items-center justify-center z-[100] hidden backdrop-blur-md">
+        <div class="bg-white p-12 rounded-[40px] text-center max-w-md shadow-2xl border-b-[12px] border-orange-500">
+            <div class="text-8xl mb-6">🤌</div>
+            <h2 class="text-4xl font-black mb-4 text-orange-600">מניפיקו!</h2>
+            <p class="text-xl text-gray-600 mb-10 font-bold italic">"הפיצה שתמר הכין מוכנה!"</p>
+            <button onclick="nextLevel()" class="w-full bg-orange-500 hover:bg-orange-600 text-white font-black py-5 px-12 rounded-3xl text-2xl shadow-xl transition-all transform active:scale-95">
+                להזמנה הבאה
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let score = 0;
+        let currentAnswer = 0;
+        let isLocked = false;
+        let isAdditionMode = true;
+        let subtractionAmount = 0;
+        const customers = ['👾', '🤖', '👽', '🐶', '🦖', '🦄', '🦁', '🐻', '🐼', '🦊', '🐷', '🐯'];
+        const toppingArea = document.getElementById('topping-area');
+        const scoreEl = document.getElementById('score');
+        const orderText = document.getElementById('order-text');
+        const customerImg = document.getElementById('customer-img');
+        const answersContainer = document.getElementById('answers');
+        const feedbackArea = document.getElementById('feedback-area');
+        const feedbackMsg = document.getElementById('feedback-msg');
+        const modal = document.getElementById('modal');
+
+        function createOlive(visible = false) {
+            const angle = Math.random() * Math.PI * 2;
+            const radius = Math.sqrt(Math.random()) * 44; 
+            const x = 50 + radius * Math.cos(angle);
+            const y = 50 + radius * Math.sin(angle);
+            
+            const olive = document.createElement('div');
+            olive.className = 'olive' + (visible ? ' visible' : '');
+            olive.style.left = `${x}%`;
+            olive.style.top = `${y}%`;
+            
+            const size = 14 + Math.random() * 8;
+            olive.style.width = `${size}px`;
+            olive.style.height = `${size}px`;
+            olive.style.borderRadius = `${40+Math.random()*20}% ${35+Math.random()*30}% ${45+Math.random()*15}% ${40+Math.random()*20}%`;
+            
+            return olive;
+        }
+
+        function generateProblem() {
+            isLocked = false;
+            toppingArea.innerHTML = ''; 
+            
+            isAdditionMode = Math.random() > 0.5;
+            let num1, num2, target, text;
+
+            if (isAdditionMode) {
+                num1 = Math.floor(Math.random() * 15) + 10;
+                num2 = Math.floor(Math.random() * 15) + 5;
+                target = num1 + num2;
+                text = `היי תמר! אני רוצה פיצה עם <br><span class="text-orange-600 text-5xl font-black">${num1} + ${num2}</span><br>זיתים שחורים!`;
+            } else {
+                num1 = Math.floor(Math.random() * 20) + 20; 
+                num2 = Math.floor(Math.random() * 10) + 5;  
+                target = num1 - num2;
+                subtractionAmount = num2;
+                text = `תמר, יש פה ${num1} זיתים,<br>אבל תוריד בבקשה <span class="text-orange-600 text-5xl font-black">${num2}</span>.<br>כמה יישארו?`;
+                
+                for (let i = 0; i < num1; i++) {
+                    toppingArea.appendChild(createOlive(true));
+                }
+            }
+
+            currentAnswer = target;
+            orderText.innerHTML = text;
+            customerImg.innerText = customers[Math.floor(Math.random() * customers.length)];
+            
+            const options = [target];
+            while (options.length < 3) {
+                let off = target + (Math.floor(Math.random() * 12) - 6);
+                if (off > 0 && off <= 70 && !options.includes(off)) options.push(off);
+            }
+            options.sort(() => Math.random() - 0.5);
+
+            answersContainer.innerHTML = '';
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'answer-btn bg-white border-4 border-orange-500 text-orange-600 font-black text-5xl py-6 px-14 rounded-[30px] min-w-[160px]';
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(opt);
+                answersContainer.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selected) {
+            if (isLocked) return;
+            
+            if (selected === currentAnswer) {
+                isLocked = true;
+                handleVisualSuccess();
+            } else {
+                showError();
+            }
+        }
+
+        function handleVisualSuccess() {
+            feedbackArea.classList.remove('hidden');
+            feedbackArea.className = "bg-green-50 p-6 rounded-2xl shadow-xl text-center mb-4 border-4 border-green-400 animate-bounce";
+            feedbackMsg.innerText = isAdditionMode ? "כל הכבוד תמר! מוסיף זיתים..." : "יופי תמר! מוריד זיתים...";
+            feedbackMsg.className = "font-black text-2xl text-green-600";
+
+            if (isAdditionMode) {
+                for (let i = 0; i < currentAnswer; i++) {
+                    const olive = createOlive(false);
+                    toppingArea.appendChild(olive);
+                    setTimeout(() => olive.classList.add('visible'), i * 25);
+                }
+            } else {
+                const olives = toppingArea.querySelectorAll('.olive');
+                for (let i = 0; i < subtractionAmount; i++) {
+                    setTimeout(() => {
+                        if(olives[i]) olives[i].classList.add('removing');
+                    }, i * 40);
+                }
+            }
+
+            const totalTime = (isAdditionMode ? currentAnswer * 25 : subtractionAmount * 40) + 1200;
+            setTimeout(() => {
+                modal.classList.remove('hidden');
+            }, totalTime);
+        }
+
+        function showError() {
+            feedbackArea.classList.remove('hidden');
+            feedbackArea.className = "bg-red-50 p-6 rounded-2xl shadow-xl text-center mb-4 border-4 border-red-400";
+            feedbackMsg.innerText = "אופס תמר... נסה שוב!";
+            feedbackMsg.className = "font-black text-2xl text-red-600";
+            
+            const pizza = document.getElementById('pizza');
+            pizza.style.animation = 'none';
+            setTimeout(() => pizza.style.animation = 'shake 0.5s', 10);
+        }
+
+        function nextLevel() {
+            score++;
+            scoreEl.innerText = score;
+            modal.classList.add('hidden');
+            feedbackArea.classList.add('hidden');
+            generateProblem();
+        }
+
+        window.onload = generateProblem;
+
+    </script>
+</body>
+</html>
